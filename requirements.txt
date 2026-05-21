@@ -1,0 +1,62 @@
+# ============================================
+# MFunds AI - Foundry Client Requirements
+# Budget-Friendly Stack with Microsoft Foundry
+# ============================================
+
+# Streamlit Frontend
+streamlit==1.31.0
+streamlit-option-menu==0.3.12
+
+# Data Processing
+pandas==2.2.0
+numpy==1.26.3
+
+# HTTP & API
+requests==2.31.0
+httpx==0.25.2
+
+# Database
+sqlalchemy==2.0.25
+
+# Data Visualization (for Streamlit)
+plotly==5.18.0
+
+# Azure AI Services (Budget Stack)
+azure-ai-projects>=2.1.0
+azure-search-documents==11.4.0
+azure-core==1.29.5
+azure-identity==1.15.0
+openai>=1.40.0
+
+# CLI Rich Formatting
+rich==13.7.0
+
+# Mutual Fund Data APIs
+yahooquery==2.3.7
+
+# Web Scraping & Parsing (for data ingestion only)
+beautifulsoup4==4.12.3
+lxml==4.9.4
+
+# Utilities
+python-dotenv==1.0.1
+pydantic==2.5.3
+tenacity==8.2.3
+loguru==0.7.2
+
+# Date/Time
+python-dateutil==2.8.2
+
+# Progress bars
+tqdm==4.66.1
+
+# Logging
+loguru==0.7.2
+
+# Testing (optional)
+pytest==8.0.0
+pytest-cov==4.1.0
+
+# Code quality (optional)
+black==24.1.1
+flake8==7.0.0
