@@ -4,9 +4,8 @@ Find hidden stock exposure across your portfolio
 """
 import streamlit as st
 from loguru import logger
-from src.database.queries import DatabaseQueries
 from src.search_client import get_search_client
-from src.analytics.exposure_tracker import ExposureTracker
+from src.analytics.azure_exposure_tracker import AzureExposureTracker
 import plotly.graph_objects as go
 import plotly.express as px
 import pandas as pd
@@ -19,61 +18,133 @@ st.set_page_config(
     layout="wide"
 )
 
-# Initialize Database and Search
-@st.cache_resource
-def get_db():
-    return DatabaseQueries()
-
+# Initialize Search and Exposure Tracker
 @st.cache_resource
 def get_search():
     return get_search_client()
 
-db = get_db()
+@st.cache_resource
+def get_exposure_tracker():
+    return AzureExposureTracker()
+
 search = get_search()
+exposure_tracker = get_exposure_tracker()
 
 # Title
 st.title("👁️ Portfolio Exposure Tracker")
-st.markdown("### Find Hidden Stock Exposures - Powered by Azure AI Search")
-st.markdown("---")
+st.markdown("Find hidden stock-level concentration across your portfolio")
+st.info("💡 **Difference from Sector Heatmap**: This shows *individual stock* exposure (e.g., 8% Infosys), while Sector Heatmap shows *sector-level* allocation (e.g., 25% IT sector).")
 
-# Initialize session state for selected funds
-if 'exposure_selected_funds' not in st.session_state:
-    st.session_state.exposure_selected_funds = []
-
-# Sidebar for search and filters
+# Sidebar - ALL FILTERS HERE
 with st.sidebar:
-    st.markdown("### 🔍 Search & Filter")
+    st.header("🔍 Find Funds")
     
-    search_query = st.text_input("Search funds", placeholder="e.g., HDFC, Axis", key="exposure_search")
+    # Quick category filter
+    quick_filter = st.radio(
+        "📂 Quick Category",
+        options=["All Funds", "Large Cap", "Mid Cap", "Large & Mid Cap", "Flexi Cap", "Multi Cap", "Small Cap"],
+        index=0,
+        key="exposure_quick_filter",
+        help="Select a popular fund category"
+    )
     
-    categories = ["All"] + search.get_categories()
-    selected_category = st.selectbox("Category", categories, key="exposure_category")
+    st.markdown("---")
     
-    amcs = ["All"] + search.get_amcs()
-    selected_amc = st.selectbox("AMC", amcs, key="exposure_amc")
-
-# Get funds from Azure AI Search
-with st.spinner("Loading funds from Azure AI Search..."):
-    try:
-        if search_query:
-            funds = search.search_by_name(search_query, top=200)
-        elif selected_category != "All":
-            funds = search.search_by_category(selected_category, top=200)
-        elif selected_amc != "All":
-            funds = search.search_by_amc(selected_amc, top=200)
-        else:
-            funds = search.get_all_funds(top=1000)
+    # Text search (separate from quick filter)
+    search_query = st.text_input(
+        "🔎 Search by Name",
+        placeholder="e.g., HDFC Balanced, Axis Bluechip",
+        key="exposure_search",
+        help="Search for specific fund or AMC"
+    )
+    
+    # Advanced filters (collapsible)
+    with st.expander("⚙️ Advanced Filters", expanded=False):
+        # Category filter
+        categories = ["All"] + search.get_categories()
+        selected_category = st.selectbox(
+            "📊 Detailed Category", 
+            categories, 
+            key="exposure_category",
+            help="Filter by specific fund category"
+        )
         
-        funds = sorted(funds, key=lambda x: x.get('scheme_name', ''))
-    except Exception as e:
-        st.error(f"Error loading funds: {e}")
-        st.stop()
+        # AMC filter
+        amcs = ["All"] + search.get_amcs()
+        selected_amc = st.selectbox(
+            "🏢 Asset Management Company",
+            amcs, 
+            key="exposure_amc",
+            help="Filter by fund house"
+        )
+    
+    st.markdown("---")
+    
+    # Show what's currently filtering
+    st.caption("**Currently Showing:**")
+    if quick_filter != "All Funds":
+        st.caption(f"✓ {quick_filter}")
+    if search_query:
+        st.caption(f"✓ Search: '{search_query}'")
+    if selected_category != "All":
+        st.caption(f"✓ Category: {selected_category}")
+    if selected_amc != "All":
+        st.caption(f"✓ AMC: {selected_amc}")
+    if quick_filter == "All Funds" and not search_query and selected_category == "All" and selected_amc == "All":
+        st.caption("All funds (no filters)")
 
-if not funds:
-    st.warning("⚠️ No funds found matching your criteria.")
+# Get funds from Azure AI Search (hidden spinner)
+try:
+    # Priority order: Search > Category/AMC > Quick Filter > All
+    if search_query:
+        funds = search.search_by_name(search_query, top=2000)
+    elif selected_category != "All":
+        funds = search.search_by_category(selected_category, top=2000)
+    elif selected_amc != "All":
+        funds = search.search_by_amc(selected_amc, top=2000)
+    elif quick_filter != "All Funds":
+        # Map quick filter to proper search
+        # Use category search for better accuracy
+        if quick_filter == "Large Cap":
+            funds = search.search_funds(query="*", filters="search.ismatch('Large Cap', 'category')", top=2000)
+        elif quick_filter == "Mid Cap":
+            funds = search.search_funds(query="*", filters="search.ismatch('Mid Cap', 'category') and not search.ismatch('Large', 'category')", top=2000)
+        elif quick_filter == "Large & Mid Cap":
+            funds = search.search_funds(query="*", filters="search.ismatch('Large.*Mid Cap', 'category')", top=2000)
+        elif quick_filter == "Flexi Cap":
+            funds = search.search_funds(query="*", filters="search.ismatch('Flexi Cap', 'category')", top=2000)
+        elif quick_filter == "Multi Cap":
+            funds = search.search_funds(query="*", filters="search.ismatch('Multi Cap', 'category')", top=2000)
+        elif quick_filter == "Small Cap":
+            funds = search.search_funds(query="*", filters="search.ismatch('Small Cap', 'category')", top=2000)
+        else:
+            funds = search.search_by_name(quick_filter, top=2000)
+    else:
+        # Get all funds (no limit for "All Funds")
+        funds = search.get_all_funds(top=10000)
+    
+    funds = sorted(funds, key=lambda x: x.get('scheme_name', ''))
+except Exception as e:
+    st.error(f"❌ Error loading funds: {e}")
     st.stop()
 
-st.success(f"✅ Found {len(funds)} funds from Azure AI Search")
+if not funds:
+    st.warning("⚠️ No funds found. Try adjusting your filters in the sidebar.")
+    st.stop()
+
+# Main area - FUND SELECTION ONLY
+st.markdown("---")
+
+# Show fund count
+col1, col2 = st.columns([3, 1])
+with col1:
+    st.metric("📦 Available Funds", len(funds))
+with col2:
+    if st.button("🔄 Refresh", use_container_width=True, help="Refresh fund list"):
+        st.rerun()
+
+st.markdown("---")
+st.subheader("📝 Select Your Portfolio")
 
 # Create fund options for dropdown
 fund_options = {
@@ -82,39 +153,26 @@ fund_options = {
 }
 fund_names = list(fund_options.keys())
 
-# Input section
-st.markdown("## 📝 Select Your Portfolio")
-
-# Callback to update session state
-def update_exposure_funds():
-    st.session_state.exposure_selected_funds = st.session_state.exposure_multiselect
-
-# Validate and filter session state to only include funds in current options
-valid_defaults = [f for f in st.session_state.exposure_selected_funds if f in fund_names]
-if len(valid_defaults) != len(st.session_state.exposure_selected_funds):
-    # Some selections are no longer valid, update session state
-    st.session_state.exposure_selected_funds = valid_defaults
-
+# Multiselect for fund selection (simplified)
 selected_fund_names = st.multiselect(
-    "Select up to 10 funds in your portfolio",
+    "Choose up to 10 funds you hold in your portfolio:",
     options=fund_names,
     max_selections=10,
-    help="Choose all the funds you hold to see combined stock exposure",
-    key="exposure_multiselect",
-    default=valid_defaults,
-    on_change=update_exposure_funds
+    help="Select all funds you hold to see combined stock exposure",
+    placeholder="Start typing or select from dropdown..."
 )
 
-col1, col2 = st.columns([3, 1])
-with col1:
-    if selected_fund_names:
-        st.info(f"✅ {len(selected_fund_names)} fund(s) selected")
-with col2:
-    if st.button("🗑️ Clear Selection", use_container_width=True, key="clear_exposure"):
-        st.session_state.exposure_selected_funds = []
-        st.rerun()
-
-analyze_btn = st.button("🔍 Analyze Exposure", type="primary", use_container_width=True)
+# Analyze button
+if selected_fund_names:
+    analyze_btn = st.button(
+        "🔍 Analyze Stock Exposure", 
+        type="primary", 
+        use_container_width=True,
+        help="Calculate stock-level concentration across selected funds"
+    )
+else:
+    st.info("👆 Select at least one fund to analyze stock exposure")
+    st.stop()
 
 st.markdown("---")
 
@@ -122,51 +180,38 @@ st.markdown("---")
 if analyze_btn and selected_fund_names:
     selected_fund_codes = [fund_options[name] for name in selected_fund_names]
     
-    with st.spinner("Analyzing stock exposure..."):
+    with st.spinner("Analyzing stock exposure across your portfolio..."):
         try:
-            # Get scheme IDs from database
-            from src.database.models import MutualFundScheme
-            selected_schemes = []
-            for code in selected_fund_codes:
-                scheme = db.session.query(MutualFundScheme).filter_by(scheme_code=code).first()
-                if scheme:
-                    selected_schemes.append(scheme.id)
+            # Get concentration metrics
+            metrics = exposure_tracker.calculate_concentration_metrics(selected_fund_codes)
             
-            if not selected_schemes:
-                st.warning("⚠️ No holdings data available in database for selected funds")
-                st.info("Showing available holdings from Azure AI Search:")
-                for name in selected_fund_names:
-                    code = fund_options[name]
-                    fund_info = search.get_fund_by_code(code)
-                    st.markdown(f"**{fund_info['scheme_name']}**")
-                    st.text(fund_info.get('holdings_text', 'No holdings data'))
-                st.stop()
-            
-            # Get total stock exposure using ExposureTracker
-            from src.analytics.exposure_tracker import ExposureTracker
-            exposure_tracker = ExposureTracker(db.session)
-            
-            # Get exposure dataframe
-            exposure_df = exposure_tracker.get_total_stock_exposure(selected_schemes, min_exposure=0.5)
+            # Get stock exposure
+            exposure_df = exposure_tracker.get_total_stock_exposure(
+                selected_fund_codes, 
+                min_exposure=0.5
+            )
             
             if exposure_df.empty:
-                st.warning("⚠️ No stock exposure data available for selected funds")
+                st.warning("⚠️ No stock holdings data available for selected funds")
+                st.info("This could mean holdings data hasn't been indexed yet. The sample data includes 500 funds with holdings.")
                 st.stop()
             
-            # Convert to dictionary for compatibility
-            stock_exposure = dict(zip(exposure_df['stock'], exposure_df['total_exposure']))
+            # Calculate concentration level
+            top_10_exposure = metrics['top_10_exposure']
             
-            if not stock_exposure:
-                st.warning("⚠️ No stock exposure data available for selected funds")
-                st.stop()
+            if top_10_exposure > 50:
+                concentration_level = "High"
+                concentration_color = "error"
+            elif top_10_exposure > 35:
+                concentration_level = "Medium"
+                concentration_color = "warning"
+            else:
+                concentration_level = "Low"
+                concentration_color = "success"
             
-            # Calculate metrics
-            sorted_stocks = sorted(stock_exposure.items(), key=lambda x: x[1], reverse=True)
-            top_10_exposure = sum([s[1] for s in sorted_stocks[:10]])
-            top_20_exposure = sum([s[1] for s in sorted_stocks[:20]])
-            unique_stocks = len(sorted_stocks)
+            # Calculate concentration level
+            top_10_exposure = metrics['top_10_exposure']
             
-            # Concentration level
             if top_10_exposure > 50:
                 concentration_level = "High"
                 concentration_color = "error"
@@ -178,7 +223,7 @@ if analyze_btn and selected_fund_names:
                 concentration_color = "success"
             
             # Display key metrics
-            st.markdown("## 📊 Exposure Analysis Results")
+            st.markdown("## 📊 Stock Exposure Analysis")
             
             col1, col2, col3 = st.columns(3)
             
@@ -194,14 +239,11 @@ if analyze_btn and selected_fund_names:
                              delta="Well Diversified", delta_color="normal")
             
             with col2:
-                st.metric("Unique Stocks", unique_stocks,
+                st.metric("Unique Stocks", metrics['unique_stocks'],
                          help="Total unique stocks across all selected funds")
             
             with col3:
-                # Effective number of stocks (concentration metric)
-                herfindahl_index = sum([v**2 for v in stock_exposure.values()]) / 100
-                effective_stocks = int(100 / herfindahl_index) if herfindahl_index > 0 else unique_stocks
-                st.metric("Effective Stocks", effective_stocks,
+                st.metric("Effective Stocks", metrics['effective_stocks'],
                          help="Effective number considering concentration")
             
             # Concentration level indicator
@@ -214,6 +256,8 @@ if analyze_btn and selected_fund_names:
             
             st.markdown("---")
             
+            st.markdown("---")
+            
             # Visualizations
             col1, col2 = st.columns([2, 1])
             
@@ -221,9 +265,9 @@ if analyze_btn and selected_fund_names:
                 # Bar chart - Top 20 stocks
                 st.markdown("### 📊 Top 20 Stock Exposures")
                 
-                top_20 = sorted_stocks[:20]
-                stocks = [s[0] for s in top_20]
-                exposures = [s[1] for s in top_20]
+                top_20_df = exposure_df.head(20)
+                stocks = top_20_df['stock'].tolist()
+                exposures = top_20_df['total_exposure'].tolist()
                 
                 # Color based on concentration
                 colors = ['red' if e > 8 else 'orange' if e > 5 else 'lightblue' for e in exposures]
@@ -234,7 +278,8 @@ if analyze_btn and selected_fund_names:
                         y=exposures,
                         text=[f"{e:.1f}%" for e in exposures],
                         textposition='auto',
-                        marker_color=colors
+                        marker_color=colors,
+                        hovertemplate='<b>%{x}</b><br>Exposure: %{y:.2f}%<extra></extra>'
                     )
                 ])
                 fig.update_layout(
@@ -272,7 +317,7 @@ if analyze_btn and selected_fund_names:
                 st.plotly_chart(fig, use_container_width=True)
                 
                 # Additional metrics
-                st.metric("Top 20 Exposure", f"{top_20_exposure:.1f}%")
+                st.metric("Top 20 Exposure", f"{metrics['top_20_exposure']:.1f}%")
                 st.metric("Concentration", concentration_level)
             
             st.markdown("---")
@@ -280,25 +325,26 @@ if analyze_btn and selected_fund_names:
             # Detailed stock table
             st.markdown("### 📋 Detailed Stock Exposure")
             
-            # Get fund breakdown for top stocks
-            top_50 = sorted_stocks[:50]
+            # Create table with enhanced data
+            top_50_df = exposure_df.head(50).copy()
+            top_50_df['Exposure Level'] = top_50_df['total_exposure'].apply(
+                lambda x: "🔴 High" if x > 5 else "🟡 Medium" if x > 3 else "🟢 Normal"
+            )
+            top_50_df['Sector'] = top_50_df['sector']
+            top_50_df['Funds Holding'] = top_50_df['num_funds']
             
-            table_data = []
-            for stock, exposure in top_50:
-                # Count how many funds hold this stock (simplified, would need additional query)
-                table_data.append({
-                    "Stock Name": stock,
-                    "Total Exposure (%)": f"{exposure:.2f}%",
-                    "Exposure Level": "🔴 High" if exposure > 5 else "🟡 Medium" if exposure > 3 else "🟢 Normal"
-                })
+            display_df = top_50_df[[
+                'stock', 'total_exposure', 'num_funds', 'Sector', 'Exposure Level'
+            ]].copy()
+            display_df.columns = ['Stock Name', 'Total Exposure (%)', 'Funds Holding', 'Sector', 'Risk Level']
+            display_df['Total Exposure (%)'] = display_df['Total Exposure (%)'].apply(lambda x: f"{x:.2f}%")
             
-            df_table = pd.DataFrame(table_data)
-            st.dataframe(df_table, use_container_width=True, hide_index=True)
+            st.dataframe(display_df, use_container_width=True, hide_index=True)
             
             # Download button
-            csv = df_table.to_csv(index=False)
+            csv = display_df.to_csv(index=False)
             st.download_button(
-                label="📥 Download Exposure Data as CSV",
+                label="📥 Download Exposure Data",
                 data=csv,
                 file_name=f"stock_exposure_{datetime.now().strftime('%Y%m%d')}.csv",
                 mime="text/csv"

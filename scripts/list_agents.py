@@ -12,7 +12,7 @@ from rich.table import Table
 sys.path.append(str(Path(__file__).parent.parent))
 
 # Load environment
-load_dotenv(".env.foundry")
+load_dotenv(".env.azure")
 
 from src.foundry_client import FoundryAgentClient
 

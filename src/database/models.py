@@ -36,6 +36,16 @@ class MutualFundScheme(Base):
     expense_ratio = Column(Float)
     min_sip_amount = Column(Float)
     min_lumpsum_amount = Column(Float)
+    
+    # Performance metrics (denormalized for quick access)
+    return_1y = Column(Float)
+    return_3y = Column(Float)
+    return_5y = Column(Float)
+    sharpe_ratio = Column(Float)
+    alpha = Column(Float)
+    beta = Column(Float)
+    volatility = Column(Float)  # Standard deviation
+    
     created_at = Column(DateTime, default=datetime.utcnow)
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
     
@@ -142,6 +152,93 @@ class UserPortfolio(Base):
     
     def __repr__(self):
         return f"<UserPortfolio(scheme_id={self.scheme_id}, units={self.units})>"
+
+
+class FundPerformanceMetrics(Base):
+    """Advanced performance metrics for funds"""
+    __tablename__ = "fund_performance_metrics"
+    
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    scheme_id = Column(Integer, ForeignKey("schemes.id"), nullable=False, index=True)
+    as_of_date = Column(Date, nullable=False, index=True)
+    
+    # Returns
+    return_1m = Column(Float)
+    return_3m = Column(Float)
+    return_6m = Column(Float)
+    return_1y = Column(Float)
+    return_3y = Column(Float)
+    return_5y = Column(Float)
+    return_since_inception = Column(Float)
+    
+    # Risk-adjusted metrics
+    sharpe_ratio_1y = Column(Float)  # Risk-adjusted return
+    sharpe_ratio_3y = Column(Float)
+    alpha_1y = Column(Float)  # Excess return vs benchmark
+    alpha_3y = Column(Float)
+    beta_1y = Column(Float)  # Market sensitivity
+    beta_3y = Column(Float)
+    standard_deviation_1y = Column(Float)  # Volatility
+    standard_deviation_3y = Column(Float)
+    
+    # Comparison metrics
+    benchmark_return_1y = Column(Float)
+    benchmark_return_3y = Column(Float)
+    category_avg_return_1y = Column(Float)
+    category_avg_return_3y = Column(Float)
+    
+    # Rankings
+    rank_in_category = Column(Integer)
+    percentile_in_category = Column(Float)
+    
+    created_at = Column(DateTime, default=datetime.utcnow)
+    
+    __table_args__ = (
+        Index("idx_perf_scheme_date", "scheme_id", "as_of_date"),
+    )
+    
+    def __repr__(self):
+        return f"<FundPerformanceMetrics(scheme_id={self.scheme_id}, date={self.as_of_date})>"
+
+
+class EconomicIndicators(Base):
+    """Economic indicators and market data"""
+    __tablename__ = "economic_indicators"
+    
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    indicator_date = Column(Date, nullable=False, index=True, unique=True)
+    
+    # India-specific indicators
+    repo_rate = Column(Float)  # RBI repo rate
+    inflation_rate = Column(Float)  # CPI inflation
+    gdp_growth_rate = Column(Float)  # GDP growth (quarterly)
+    iip_index = Column(Float)  # Index of Industrial Production
+    fiscal_deficit = Column(Float)  # As % of GDP
+    
+    # Market indicators
+    nifty_50 = Column(Float)  # Nifty 50 index
+    sensex = Column(Float)  # BSE Sensex
+    vix_india = Column(Float)  # India VIX (volatility)
+    pe_ratio_nifty = Column(Float)  # Nifty PE ratio
+    pb_ratio_nifty = Column(Float)  # Nifty PB ratio
+    
+    # Currency and commodities
+    usd_inr = Column(Float)  # Dollar-Rupee exchange rate
+    crude_oil_price = Column(Float)  # Brent crude USD/barrel
+    gold_price_inr = Column(Float)  # Gold per 10g in INR
+    
+    # Global indicators
+    us_fed_rate = Column(Float)  # US Federal Reserve rate
+    us_10y_yield = Column(Float)  # US 10-year treasury yield
+    
+    # Market sentiment
+    fii_net_investment = Column(Float)  # FII net investment (monthly)
+    dii_net_investment = Column(Float)  # DII net investment (monthly)
+    
+    created_at = Column(DateTime, default=datetime.utcnow)
+    
+    def __repr__(self):
+        return f"<EconomicIndicators(date={self.indicator_date}, repo={self.repo_rate})>"
 
 
 class DataFetchLog(Base):

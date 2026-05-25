@@ -9,7 +9,7 @@ from loguru import logger
 from azure.identity import DefaultAzureCredential
 from azure.ai.projects import AIProjectClient
 
-load_dotenv(".env.foundry")
+load_dotenv(".env.azure")
 
 
 class FoundryAgentClientV2:
@@ -24,7 +24,7 @@ class FoundryAgentClientV2:
         if not self.project_endpoint:
             raise ValueError(
                 "Missing Azure Foundry credentials. "
-                "Set AZURE_PROJECT_ENDPOINT in .env.foundry"
+                "Set AZURE_PROJECT_ENDPOINT in .env.azure"
             )
         
         # Initialize Azure AI Projects client

@@ -100,6 +100,12 @@ class AzureSearchIngestion:
             SimpleField(name="return_3y", type=SearchFieldDataType.Double, filterable=True, sortable=True),
             SimpleField(name="return_5y", type=SearchFieldDataType.Double, filterable=True, sortable=True),
             
+            # Advanced performance metrics
+            SimpleField(name="sharpe_ratio", type=SearchFieldDataType.Double, filterable=True, sortable=True),
+            SimpleField(name="alpha", type=SearchFieldDataType.Double, filterable=True, sortable=True),
+            SimpleField(name="beta", type=SearchFieldDataType.Double, filterable=True, sortable=True),
+            SimpleField(name="volatility", type=SearchFieldDataType.Double, filterable=True, sortable=True),
+            
             # Holdings data
             SearchableField(name="holdings_text", type=SearchFieldDataType.String, searchable=True),
             SearchableField(name="sectors_text", type=SearchFieldDataType.String, searchable=True),
@@ -187,6 +193,10 @@ class AzureSearchIngestion:
             content_parts.append(f"AUM: ₹{fund_info['aum']:.0f} Cr")
         if fund_info.get('expense_ratio'):
             content_parts.append(f"Expense Ratio: {fund_info['expense_ratio']:.2f}%")
+        if fund_info.get('sharpe_ratio'):
+            content_parts.append(f"Sharpe Ratio: {fund_info['sharpe_ratio']:.2f}")
+        if fund_info.get('alpha'):
+            content_parts.append(f"Alpha: {fund_info['alpha']:.2f}")
         if holdings_text:
             content_parts.append(f"Top Holdings: {holdings_text}")
         if sectors_text:
@@ -209,6 +219,10 @@ class AzureSearchIngestion:
             "return_1y": float(fund_info.get('return_1y', 0) or 0),
             "return_3y": float(fund_info.get('return_3y', 0) or 0),
             "return_5y": float(fund_info.get('return_5y', 0) or 0),
+            "sharpe_ratio": float(fund_info.get('sharpe_ratio', 0) or 0),
+            "alpha": float(fund_info.get('alpha', 0) or 0),
+            "beta": float(fund_info.get('beta', 0) or 0),
+            "volatility": float(fund_info.get('volatility', 0) or 0),
             "holdings_text": holdings_text,
             "sectors_text": sectors_text,
             "content": content,

@@ -4,9 +4,8 @@ Visualize sector exposure across multiple funds
 """
 import streamlit as st
 from loguru import logger
-from src.database.queries import DatabaseQueries
 from src.search_client import get_search_client
-from src.analytics.sector_analyzer import SectorAnalyzer
+from src.analytics.azure_sector_analyzer import AzureSectorAnalyzer
 import plotly.graph_objects as go
 import plotly.express as px
 import pandas as pd
@@ -19,61 +18,132 @@ st.set_page_config(
     layout="wide"
 )
 
-# Initialize Database and Search
-@st.cache_resource
-def get_db():
-    return DatabaseQueries()
-
+# Initialize Search and Sector Analyzer
 @st.cache_resource
 def get_search():
     return get_search_client()
 
-db = get_db()
+@st.cache_resource
+def get_sector_analyzer():
+    return AzureSectorAnalyzer()
+
 search = get_search()
+sector_analyzer = get_sector_analyzer()
 
 # Title
 st.title("📊 Sector Exposure Heatmap")
-st.markdown("### Visualize Sector Concentration - Powered by Azure AI Search")
-st.markdown("---")
+st.markdown("Visualize sector concentration across your portfolio")
 
-# Initialize session state for selected funds
-if 'sector_selected_funds' not in st.session_state:
-    st.session_state.sector_selected_funds = []
-
-# Sidebar for search and filters
+# Sidebar - ALL FILTERS HERE
 with st.sidebar:
-    st.markdown("### 🔍 Search & Filter")
+    st.header("🔍 Find Funds")
     
-    search_query = st.text_input("Search funds", placeholder="e.g., Technology, Banking", key="sector_search")
+    # Quick category filter
+    quick_filter = st.radio(
+        "📂 Quick Category",
+        options=["All Funds", "Large Cap", "Mid Cap", "Large & Mid Cap", "Flexi Cap", "Multi Cap", "Small Cap"],
+        index=0,
+        key="sector_quick_filter",
+        help="Select a popular fund category"
+    )
     
-    categories = ["All"] + search.get_categories()
-    selected_category = st.selectbox("Category", categories, key="sector_category")
+    st.markdown("---")
     
-    amcs = ["All"] + search.get_amcs()
-    selected_amc = st.selectbox("AMC", amcs, key="sector_amc")
-
-# Get funds from Azure AI Search
-with st.spinner("Loading funds from Azure AI Search..."):
-    try:
-        if search_query:
-            funds = search.search_by_name(search_query, top=200)
-        elif selected_category != "All":
-            funds = search.search_by_category(selected_category, top=200)
-        elif selected_amc != "All":
-            funds = search.search_by_amc(selected_amc, top=200)
-        else:
-            funds = search.get_all_funds(top=1000)
+    # Text search (separate from quick filter)
+    search_query = st.text_input(
+        "🔎 Search by Name",
+        placeholder="e.g., HDFC Balanced, Axis Bluechip",
+        key="sector_search",
+        help="Search for specific fund or AMC"
+    )
+    
+# Advanced filters (collapsible)
+    with st.expander("⚙️ Advanced Filters", expanded=False):
+        # Category filter
+        categories = ["All"] + search.get_categories()
+        selected_category = st.selectbox(
+            "📊 Detailed Category", 
+            categories, 
+            key="sector_category",
+            help="Filter by specific fund category"
+        )
         
-        funds = sorted(funds, key=lambda x: x.get('scheme_name', ''))
-    except Exception as e:
-        st.error(f"Error loading funds: {e}")
-        st.stop()
+        # AMC filter
+        amcs = ["All"] + search.get_amcs()
+        selected_amc = st.selectbox(
+            "🏢 Asset Management Company",
+            amcs, 
+            key="sector_amc",
+            help="Filter by fund house"
+        )
+    
+    st.markdown("---")
+    
+    # Show what's currently filtering
+    st.caption("**Currently Showing:**")
+    if quick_filter != "All Funds":
+        st.caption(f"✓ {quick_filter}")
+    if search_query:
+        st.caption(f"✓ Search: '{search_query}'")
+    if selected_category != "All":
+        st.caption(f"✓ Category: {selected_category}")
+    if selected_amc != "All":
+        st.caption(f"✓ AMC: {selected_amc}")
+    if quick_filter == "All Funds" and not search_query and selected_category == "All" and selected_amc == "All":
+        st.caption("All funds (no filters)")
 
-if not funds:
-    st.warning("⚠️ No funds found matching your criteria.")
+# Get funds from Azure AI Search (hidden spinner)
+try:
+    # Priority order: Search > Category/AMC > Quick Filter > All
+    if search_query:
+        funds = search.search_by_name(search_query, top=2000)
+    elif selected_category != "All":
+        funds = search.search_by_category(selected_category, top=2000)
+    elif selected_amc != "All":
+        funds = search.search_by_amc(selected_amc, top=2000)
+    elif quick_filter != "All Funds":
+        # Map quick filter to proper search
+        # Use category search for better accuracy
+        if quick_filter == "Large Cap":
+            funds = search.search_funds(query="*", filters="search.ismatch('Large Cap', 'category')", top=2000)
+        elif quick_filter == "Mid Cap":
+            funds = search.search_funds(query="*", filters="search.ismatch('Mid Cap', 'category') and not search.ismatch('Large', 'category')", top=2000)
+        elif quick_filter == "Large & Mid Cap":
+            funds = search.search_funds(query="*", filters="search.ismatch('Large.*Mid Cap', 'category')", top=2000)
+        elif quick_filter == "Flexi Cap":
+            funds = search.search_funds(query="*", filters="search.ismatch('Flexi Cap', 'category')", top=2000)
+        elif quick_filter == "Multi Cap":
+            funds = search.search_funds(query="*", filters="search.ismatch('Multi Cap', 'category')", top=2000)
+        elif quick_filter == "Small Cap":
+            funds = search.search_funds(query="*", filters="search.ismatch('Small Cap', 'category')", top=2000)
+        else:
+            funds = search.search_by_name(quick_filter, top=2000)
+    else:
+        # Get all funds (no limit for "All Funds")
+        funds = search.get_all_funds(top=10000)
+    
+    funds = sorted(funds, key=lambda x: x.get('scheme_name', ''))
+except Exception as e:
+    st.error(f"❌ Error loading funds: {e}")
     st.stop()
 
-st.success(f"✅ Found {len(funds)} funds from Azure AI Search")
+if not funds:
+    st.warning("⚠️ No funds found. Try adjusting your filters in the sidebar.")
+    st.stop()
+
+# Main area - FUND SELECTION ONLY
+st.markdown("---")
+
+# Show fund count
+col1, col2 = st.columns([3, 1])
+with col1:
+    st.metric("📦 Available Funds", len(funds))
+with col2:
+    if st.button("🔄 Refresh", use_container_width=True, help="Refresh fund list"):
+        st.rerun()
+
+st.markdown("---")
+st.subheader("📝 Select Funds to Analyze")
 
 # Create fund options for dropdown
 fund_options = {
@@ -82,39 +152,26 @@ fund_options = {
 }
 fund_names = list(fund_options.keys())
 
-# Input section
-st.markdown("## 📝 Select Funds for Analysis")
-
-# Callback to update session state
-def update_selected_funds():
-    st.session_state.sector_selected_funds = st.session_state.sector_multiselect
-
-# Validate and filter session state to only include funds in current options
-valid_defaults = [f for f in st.session_state.sector_selected_funds if f in fund_names]
-if len(valid_defaults) != len(st.session_state.sector_selected_funds):
-    # Some selections are no longer valid, update session state
-    st.session_state.sector_selected_funds = valid_defaults
-
+# Multiselect for fund selection (simplified - no complex state management)
 selected_fund_names = st.multiselect(
-    "Select up to 5 funds to analyze",
+    "Choose 1 to 5 funds from the list below:",
     options=fund_names,
     max_selections=5,
-    help="Choose multiple funds to see combined sector exposure",
-    key="sector_multiselect",
-    default=valid_defaults,
-    on_change=update_selected_funds
+    help="Select multiple funds to see their combined sector exposure",
+    placeholder="Start typing or select from dropdown..."
 )
 
-col1, col2 = st.columns([3, 1])
-with col1:
-    if selected_fund_names:
-        st.info(f"✅ {len(selected_fund_names)} fund(s) selected")
-with col2:
-    if st.button("🗑️ Clear Selection", use_container_width=True):
-        st.session_state.sector_selected_funds = []
-        st.rerun()
-
-analyze_btn = st.button("🔍 Analyze Sectors", type="primary", use_container_width=True)
+# Analyze button
+if selected_fund_names:
+    analyze_btn = st.button(
+        "🔍 Analyze Sector Exposure", 
+        type="primary", 
+        use_container_width=True,
+        help=f"Analyze sector exposure for {len(selected_fund_names)} selected fund(s)"
+    )
+else:
+    st.info("👆 Select at least 1 fund from the dropdown above to begin analysis")
+    analyze_btn = False
 
 st.markdown("---")
 
@@ -122,43 +179,23 @@ st.markdown("---")
 if analyze_btn and selected_fund_names:
     selected_fund_codes = [fund_options[name] for name in selected_fund_names]
     
-    with st.spinner("Analyzing sector exposure..."):
+    with st.spinner("Analyzing sector exposure from Azure Search holdings data..."):
         try:
-            # Get scheme IDs from database
-            from src.database.models import MutualFundScheme
-            selected_schemes = []
-            for code in selected_fund_codes:
-                scheme = db.session.query(MutualFundScheme).filter_by(scheme_code=code).first()
-                if scheme:
-                    selected_schemes.append(scheme.id)
-            
-            if not selected_schemes:
-                st.warning("⚠️ No sector data available in database for selected funds")
-                st.info("Showing available sector data from Azure AI Search:")
-                for name in selected_fund_names:
-                    code = fund_options[name]
-                    fund_info = search.get_fund_by_code(code)
-                    st.markdown(f"**{fund_info['scheme_name']}**")
-                    st.text(fund_info.get('sectors_text', 'No sector data'))
-                st.stop()
-            
-            # Analyze sector exposure using SectorAnalyzer
-            sector_analyzer = SectorAnalyzer(db.session)
-            
-            # Get portfolio sector exposure
-            exposure_df = sector_analyzer.get_portfolio_sector_exposure(selected_schemes)
+            # Get portfolio sector exposure using Azure Search
+            exposure_df = sector_analyzer.get_portfolio_sector_exposure(selected_fund_codes)
             
             if exposure_df.empty:
                 st.warning("⚠️ No sector data available for selected funds")
+                st.info("💡 Make sure holdings data has been ingested into Azure Search")
                 st.stop()
             
             # Convert to dictionary
             sector_data = dict(zip(exposure_df['sector'], exposure_df['exposure_percentage']))
             
             # Identify concentration risk
-            risk_analysis = sector_analyzer.identify_concentration_risk(selected_schemes)
+            risk_analysis = sector_analyzer.identify_concentration_risk(selected_fund_codes)
             risk_level = risk_analysis.get('risk_level', 'Unknown')
-            recommendations = [risk_analysis.get('recommendation', 'No specific recommendations')]
+            recommendation = risk_analysis.get('recommendation', 'No specific recommendations')
             
             if not sector_data:
                 st.warning("⚠️ No sector data available for selected funds")
@@ -280,38 +317,41 @@ if analyze_btn and selected_fund_names:
             st.markdown("---")
             
             # Recommendations
-            if recommendations:
-                st.markdown("### 💡 Recommendations")
-                for rec in recommendations:
-                    st.info(f"• {rec}")
-            else:
-                st.markdown("### 💡 Recommendations")
+            st.markdown("### 💡 Recommendations")
+            
+            if risk_level == 'Low':
+                st.success(f"""
+                ✅ Your portfolio has good sector diversification!
                 
-                if risk_level == 'Low':
-                    st.success("""
-                    ✅ Your portfolio has good sector diversification!
-                    
-                    - No single sector is over-concentrated
-                    - Continue monitoring as holdings change
-                    - Consider rebalancing if sector exposure changes significantly
-                    """)
-                elif risk_level == 'Medium':
-                    st.warning("""
-                    ⚠️ Some sector concentration detected:
-                    
-                    - Monitor top sectors for over-exposure
-                    - Consider adding funds from under-represented sectors
-                    - Review if concentration aligns with your investment thesis
-                    """)
-                else:
-                    st.error("""
-                    🔴 High sector concentration risk:
-                    
-                    - One or more sectors are over-represented
-                    - Consider reducing exposure to concentrated sectors
-                    - Diversify into funds with different sector allocations
-                    - This concentration may increase portfolio volatility
-                    """)
+                {recommendation}
+                
+                - No single sector is over-concentrated
+                - Continue monitoring as holdings change
+                - Consider rebalancing if sector exposure changes significantly
+                """)
+            elif risk_level == 'Medium':
+                st.warning(f"""
+                ⚠️ Some sector concentration detected:
+                
+                {recommendation}
+                
+                - Monitor top sectors for over-exposure
+                - Consider adding funds from under-represented sectors
+                - Review if concentration aligns with your investment thesis
+                """)
+            elif risk_level == 'High':
+                st.error(f"""
+                🔴 High sector concentration risk:
+                
+                {recommendation}
+                
+                - One or more sectors are over-represented
+                - Consider reducing exposure to concentrated sectors
+                - Diversify into funds with different sector allocations
+                - This concentration may increase portfolio volatility
+                """)
+            else:
+                st.info(recommendation)
         
         except Exception as e:
             st.error(f"❌ Error analyzing sectors: {e}")

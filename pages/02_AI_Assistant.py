@@ -53,7 +53,7 @@ st.caption("Powered by Microsoft Foundry with GPT-4o-mini")
 # Check agent connection
 if agent_client is None:
     st.error("⚠️ Failed to connect to Azure AI Foundry Agent")
-    st.info("Please check your .env.foundry configuration")
+    st.info("Please check your .env.azure configuration")
     st.stop()
 else:
     st.success("✅ Connected to Azure AI Foundry")
