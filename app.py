@@ -4,7 +4,6 @@ Intelligent Mutual Fund Analysis Platform powered by Microsoft Azure AI Foundry
 """
 import streamlit as st
 from loguru import logger
-from src.database.queries import DatabaseQueries
 from src.search_client import get_search_client
 from src.ui_utils import load_css
 from datetime import datetime
@@ -21,16 +20,10 @@ st.set_page_config(
 
 load_css()
 
-# Initialize Database and Search
-@st.cache_resource
-def get_db():
-    return DatabaseQueries()
-
 @st.cache_resource
 def get_search():
     return get_search_client()
 
-db = get_db()
 search = get_search()
 
 # Header
