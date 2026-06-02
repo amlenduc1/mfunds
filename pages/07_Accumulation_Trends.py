@@ -14,6 +14,7 @@ from datetime import datetime
 from collections import defaultdict
 import os
 from dotenv import load_dotenv
+from pathlib import Path
 
 load_dotenv('.env.azure')
 
@@ -23,6 +24,10 @@ st.set_page_config(
     page_icon="📈",
     layout="wide"
 )
+
+from src.ui_utils import load_css, render_sidebar_nav
+load_css()
+render_sidebar_nav()
 
 # Initialize Search Client
 @st.cache_resource
@@ -38,13 +43,13 @@ def get_holdings_client():
 holdings_client = get_holdings_client()
 
 # Title
-st.title("📈 Stock Popularity Analysis")
-st.markdown("Track which stocks are most widely held across mutual funds")
+st.markdown('<h1>Stock Popularity Analysis</h1>', unsafe_allow_html=True)
+st.markdown('<p class="subtitle">Track which stocks are most widely held across mutual funds</p>', unsafe_allow_html=True)
 
 # Info box
-st.info("💡 **Note:** This shows current stock popularity across funds. Historical accumulation tracking requires time-series data which will be available once real holdings data is ingested.")
+st.info("**Note:** This shows current stock popularity across funds. Historical accumulation tracking requires time-series data which will be available once real holdings data is ingested.")
 
-st.markdown("---")
+st.markdown("<hr>", unsafe_allow_html=True)
 
 # Input section
 st.markdown("## 📝 Analysis Parameters")

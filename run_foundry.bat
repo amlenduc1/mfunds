@@ -21,12 +21,12 @@ REM Install/update dependencies
 echo Installing dependencies...
 pip install -r requirements.txt --quiet
 
-REM Check if .env.foundry exists
-if not exist ".env.foundry" (
+REM Check if .env.azure exists
+if not exist ".env.azure" (
     echo.
-    echo WARNING: .env.foundry not found!
-    echo Please create .env.foundry with your Azure credentials
-    echo See .env.foundry.example for template
+    echo WARNING: .env.azure not found!
+    echo Please create .env.azure with your Azure credentials
+    echo See .env.azure.example for template
     echo.
     pause
     exit /b 1
@@ -36,6 +36,6 @@ REM Run Streamlit app
 echo.
 echo Starting MFunds AI...
 echo.
-streamlit run app_foundry.py
+streamlit run app.py
 
 pause

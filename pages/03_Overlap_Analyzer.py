@@ -9,6 +9,7 @@ from src.analytics.azure_overlap_engine import AzureOverlapEngine
 import plotly.graph_objects as go
 import plotly.express as px
 from datetime import datetime
+from pathlib import Path
 
 # Page config
 st.set_page_config(
@@ -16,6 +17,10 @@ st.set_page_config(
     page_icon="🔄",
     layout="wide"
 )
+
+from src.ui_utils import load_css, render_sidebar_nav
+load_css()
+render_sidebar_nav()
 
 # Initialize Search and Overlap Engine
 @st.cache_resource
@@ -30,16 +35,16 @@ search = get_search()
 overlap_engine = get_overlap_engine()
 
 # Title
-st.title("🔄 Portfolio Overlap Analyzer")
-st.markdown("Identify common holdings between mutual funds")
+st.markdown('<h1>Portfolio Overlap Analyzer</h1>', unsafe_allow_html=True)
+st.markdown('<p class="subtitle">Identify common holdings between mutual funds</p>', unsafe_allow_html=True)
 
 # Sidebar - ALL FILTERS HERE
 with st.sidebar:
-    st.header("🔍 Find Funds")
+    st.markdown('<div class="card-header">Find Funds</div>', unsafe_allow_html=True)
     
     # Quick category filter
     quick_filter = st.radio(
-        "📂 Quick Category",
+        "Quick Category",
         options=["All Funds", "Large Cap", "Mid Cap", "Large & Mid Cap", "Flexi Cap", "Multi Cap", "Small Cap"],
         index=0,
         key="overlap_quick_filter",
@@ -50,18 +55,18 @@ with st.sidebar:
     
     # Text search (separate from quick filter)
     search_query = st.text_input(
-        "🔎 Search by Name",
+        "Search by Name",
         placeholder="e.g., HDFC Balanced, Axis Bluechip",
         key="overlap_search",
         help="Search for specific fund or AMC"
     )
     
     # Advanced filters (collapsible)
-    with st.expander("⚙️ Advanced Filters", expanded=False):
+    with st.expander("Advanced Filters", expanded=False):
         # Category filter
         categories = ["All"] + search.get_categories()
         selected_category = st.selectbox(
-            "📊 Detailed Category", 
+            "Detailed Category", 
             categories, 
             key="overlap_category",
             help="Filter by specific fund category"
@@ -70,7 +75,7 @@ with st.sidebar:
         # AMC filter
         amcs = ["All"] + search.get_amcs()
         selected_amc = st.selectbox(
-            "🏢 Asset Management Company",
+            "Asset Management Company",
             amcs, 
             key="overlap_amc",
             help="Filter by fund house"
@@ -78,7 +83,7 @@ with st.sidebar:
         
         # Sort option
         sort_by = st.selectbox(
-            "📈 Sort By",
+            "Sort By",
             ["Name", "AUM (Highest)", "1Y Return", "Expense Ratio (Lowest)"],
             key="overlap_sort",
             help="Sort funds by different metrics"
@@ -139,21 +144,21 @@ try:
     else:
         funds = sorted(funds, key=lambda x: x.get('scheme_name', ''))
 except Exception as e:
-    st.error(f"❌ Error loading funds: {e}")
+    st.error(f"Error loading funds: {e}")
     st.stop()
 
 if not funds:
-    st.warning("⚠️ No funds found. Try adjusting your filters in the sidebar.")
+    st.warning("No funds found. Try adjusting your filters in the sidebar.")
     st.stop()
 
 # Main area - FUND SELECTION ONLY
-st.markdown("---")
+st.markdown("<hr>", unsafe_allow_html=True)
 
 # Show fund count
-st.metric("📦 Available Funds", len(funds))
+st.metric("Available Funds", len(funds))
 
-st.markdown("---")
-st.subheader("📝 Select Two Funds to Compare")
+st.markdown("<hr>", unsafe_allow_html=True)
+st.markdown("## Select Two Funds to Compare")
 
 # Create fund options for dropdown
 fund_options = {
@@ -184,13 +189,13 @@ with col2:
 
 # Analyze button
 analyze_btn = st.button(
-    "🔍 Analyze Overlap", 
+    "Analyze Overlap", 
     type="primary", 
     use_container_width=True,
     help="Calculate overlap between the two selected funds"
 )
 
-st.markdown("---")
+st.markdown("<hr>", unsafe_allow_html=True)
 
 # Analysis section
 if analyze_btn:
@@ -198,7 +203,7 @@ if analyze_btn:
     fund2_code = fund_options[fund2_name]
     
     if fund1_code == fund2_code:
-        st.error("⚠️ Please select two different funds")
+        st.error("Please select two different funds")
         st.stop()
     
     with st.spinner("Analyzing overlap from Azure Search holdings data..."):
@@ -212,18 +217,18 @@ if analyze_btn:
             
             # Check for errors
             if 'error' in result:
-                st.error(f"❌ Error calculating overlap: {result['error']}")
-                st.info("💡 Make sure holdings data has been ingested into Azure Search")
+                st.error(f"Error calculating overlap: {result['error']}")
+                st.info("Make sure holdings data has been ingested into Azure Search")
                 st.stop()
             
             if result.get('common_count', 0) == 0:
-                st.warning("⚠️ No common holdings found between these funds")
+                st.warning("No common holdings found between these funds")
                 st.info(f"Fund 1 has {result.get('fund1_holdings_count', 0)} holdings")
                 st.info(f"Fund 2 has {result.get('fund2_holdings_count', 0)} holdings")
                 st.stop()
             
             # Display key metrics
-            st.markdown("## 📊 Overlap Analysis Results")
+            st.markdown("## Overlap Analysis Results")
             
             col1, col2, col3 = st.columns(3)
             
@@ -275,46 +280,52 @@ if analyze_btn:
                 )
             
             # Interpretation
-            st.markdown("### 🎯 Interpretation")
+            st.markdown("### Interpretation")
             
             if overlap_pct > 60:
-                st.error("""
-                **🔴 High Overlap Detected**
-                
-                These funds have significant overlap (>60%). Holding both funds may result in:
-                - Reduced diversification
-                - Duplicate exposure to same stocks
-                - Higher risk concentration
-                
-                **Recommendation**: Consider replacing one fund with a different category or AMC.
-                """)
+                st.markdown("""
+                <div class="alert alert-error">
+                    <strong>High Overlap Detected</strong><br><br>
+                    These funds have significant overlap (>60%). Holding both funds may result in:
+                    <ul style="margin: 0.5rem 0;">
+                        <li>Reduced diversification</li>
+                        <li>Duplicate exposure to same stocks</li>
+                        <li>Higher risk concentration</li>
+                    </ul>
+                    <strong>Recommendation:</strong> Consider replacing one fund with a different category or AMC.
+                </div>
+                """, unsafe_allow_html=True)
             elif overlap_pct > 40:
-                st.warning("""
-                **🟡 Moderate Overlap**
-                
-                These funds have moderate overlap (40-60%). This is acceptable but be aware:
-                - Some diversification benefit is reduced
-                - Monitor for concentration risk
-                
-                **Recommendation**: This combination is okay, but consider lower overlap options for better diversification.
-                """)
+                st.markdown("""
+                <div class="alert alert-warning">
+                    <strong>Moderate Overlap</strong><br><br>
+                    These funds have moderate overlap (40-60%). This is acceptable but be aware:
+                    <ul style="margin: 0.5rem 0;">
+                        <li>Some diversification benefit is reduced</li>
+                        <li>Monitor for concentration risk</li>
+                    </ul>
+                    <strong>Recommendation:</strong> This combination is okay, but consider lower overlap options for better diversification.
+                </div>
+                """, unsafe_allow_html=True)
             else:
-                st.success("""
-                **🟢 Good Diversification**
-                
-                These funds have low overlap (<40%). This is ideal for:
-                - Better portfolio diversification
-                - Reduced concentration risk
-                - Broader market exposure
-                
-                **Recommendation**: This is a good fund combination!
-                """)
+                st.markdown("""
+                <div class="alert alert-success">
+                    <strong>Good Diversification</strong><br><br>
+                    These funds have low overlap (<40%). This is ideal for:
+                    <ul style="margin: 0.5rem 0;">
+                        <li>Better portfolio diversification</li>
+                        <li>Reduced concentration risk</li>
+                        <li>Broader market exposure</li>
+                    </ul>
+                    <strong>Recommendation:</strong> This is a good fund combination!
+                </div>
+                """, unsafe_allow_html=True)
             
-            st.markdown("---")
+            st.markdown("<hr>", unsafe_allow_html=True)
             
             # Common holdings list
             if result.get('common_holdings'):
-                st.markdown("### 📋 Common Holdings")
+                st.markdown("### Common Holdings")
                 
                 col1, col2 = st.columns([2, 1])
                 
@@ -369,12 +380,12 @@ if analyze_btn:
                     )
                     
                     if len(common_holdings) > 20:
-                        st.info(f"ℹ️ Showing top {display_count} of {len(common_holdings)} common holdings")
+                        st.info(f"Showing top {display_count} of {len(common_holdings)} common holdings")
                     
-                    st.markdown("---")
+                    st.markdown("<hr>", unsafe_allow_html=True)
                     
                     # Visualizations showing WHERE the overlap is
-                    st.markdown("### 📊 Visual Breakdown of Overlap")
+                    st.markdown("### Visual Breakdown of Overlap")
                     
                     col1, col2 = st.columns(2)
                     
@@ -431,7 +442,7 @@ if analyze_btn:
                         st.plotly_chart(fig_pie, use_container_width=True)
                     
                     # Summary stats
-                    st.markdown("### 💡 Key Insights")
+                    st.markdown("### Key Insights")
                     col1, col2, col3 = st.columns(3)
                     
                     # Find largest common holding
@@ -450,7 +461,7 @@ if analyze_btn:
                         st.info(f"**Top 5 Holdings Weight**\n\n{top_5_weight:.1f}% of overlap\n\nConcentration in few stocks")
                 
                 else:
-                    st.info("ℹ️ No common holdings found between these funds")
+                    st.info("No common holdings found between these funds")
             
             st.markdown("---")
             
@@ -473,43 +484,48 @@ if analyze_btn:
                 st.metric("Unique to Fund 2", result.get('unique_to_fund2', 'N/A'))
         
         except Exception as e:
-            st.error(f"❌ Error analyzing overlap: {e}")
+            st.error(f"Error analyzing overlap: {e}")
             logger.error(f"Overlap analysis error: {e}", exc_info=True)
 
 # Information section
 if not analyze_btn or 'result' not in locals():
-    st.markdown("---")
+    st.markdown("<hr>", unsafe_allow_html=True)
     
     col1, col2 = st.columns(2)
     
     with col1:
         st.markdown("""
-        ### 🎯 Why Check Overlap?
-        
-        **Portfolio overlap analysis helps you:**
-        
-        - **Avoid Duplication**: Ensure you're not buying the same stocks through different funds
-        - **True Diversification**: Build a genuinely diversified portfolio
-        - **Reduce Risk**: Avoid concentration in specific stocks or sectors
-        - **Optimize Returns**: Get broader market exposure
-        """)
+        <div class="card">
+            <div class="card-header">Why Check Overlap?</div>
+            <div class="card-body">
+                <p><strong>Portfolio overlap analysis helps you:</strong></p>
+                <ul style="margin: 0.5rem 0 0 1.25rem; font-size: 0.875rem;">
+                    <li style="margin-bottom: 0.5rem;"><strong>Avoid Duplication:</strong> Ensure you're not buying the same stocks through different funds</li>
+                    <li style="margin-bottom: 0.5rem;"><strong>True Diversification:</strong> Build a genuinely diversified portfolio</li>
+                    <li style="margin-bottom: 0.5rem;"><strong>Reduce Risk:</strong> Avoid concentration in specific stocks or sectors</li>
+                    <li style="margin-bottom: 0.5rem;"><strong>Optimize Returns:</strong> Get broader market exposure</li>
+                </ul>
+            </div>
+        </div>
+        """, unsafe_allow_html=True)
     
     with col2:
         st.markdown("""
-        ### 📊 Understanding the Metrics
-        
-        **Overlap Percentage:**
-        - 0-40%: Good diversification ✅
-        - 40-60%: Moderate overlap ⚠️
-        - 60-100%: High overlap, avoid ❌
-        
-        **Common Holdings:**
-        - Number of stocks held by both funds
-        
-        **Diversification Score:**
-        - Higher is better (100 - overlap %)
-        """)
+        <div class="card">
+            <div class="card-header">Understanding the Metrics</div>
+            <div class="card-body">
+                <p><strong>Overlap Percentage:</strong></p>
+                <ul style="margin: 0.25rem 0 0.75rem 1.25rem; font-size: 0.875rem;">
+                    <li style="margin-bottom: 0.25rem;">0-40%: Good diversification <span class="badge badge-success">Good</span></li>
+                    <li style="margin-bottom: 0.25rem;">40-60%: Moderate overlap <span class="badge badge-warning">Moderate</span></li>
+                    <li style="margin-bottom: 0.25rem;">60-100%: High overlap <span class="badge badge-error">Avoid</span></li>
+                </ul>
+                <p><strong>Common Holdings:</strong> Number of stocks held by both funds</p>
+                <p><strong>Diversification Score:</strong> Higher is better (100 - overlap %)</p>
+            </div>
+        </div>
+        """, unsafe_allow_html=True)
 
 # Footer
-st.markdown("---")
+st.markdown("<hr>", unsafe_allow_html=True)
 st.caption(f"© 2026 MFunds AI | Overlap data updated: {datetime.now().strftime('%Y-%m-%d %H:%M')}")

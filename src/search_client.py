@@ -24,7 +24,7 @@ class AzureSearchClient:
         if not self.endpoint or not self.key:
             raise ValueError(
                 "Missing Azure AI Search credentials. "
-                "Check AZURE_SEARCH_ENDPOINT and AZURE_SEARCH_KEY in .env.foundry"
+                "Check AZURE_SEARCH_ENDPOINT and AZURE_SEARCH_KEY in .env.azure"
             )
         
         self.client = SearchClient(
@@ -62,7 +62,8 @@ class AzureSearchClient:
                 order_by=order_by,
                 select=[
                     "scheme_code", "scheme_name", "amc", "category",
-                    "aum", "expense_ratio", "return_1y", "return_3y", "return_5y",
+                    "nav", "nav_date", "aum", "expense_ratio", 
+                    "return_1y", "return_3y", "return_5y",
                     "holdings_text", "sectors_text"
                 ]
             )

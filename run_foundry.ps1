@@ -19,10 +19,10 @@ if (-not (Test-Path "venv")) {
 Write-Host "Installing dependencies..." -ForegroundColor Yellow
 pip install -r requirements.txt --quiet
 
-# Check if .env.foundry exists
-if (-not (Test-Path ".env.foundry")) {
-    Write-Host "`nWARNING: .env.foundry not found!" -ForegroundColor Red
-    Write-Host "Please create .env.foundry with your Azure credentials" -ForegroundColor Yellow
+# Check if .env.azure exists
+if (-not (Test-Path ".env.azure")) {
+    Write-Host "`nWARNING: .env.azure not found!" -ForegroundColor Red
+    Write-Host "Please create .env.azure with your Azure credentials" -ForegroundColor Yellow
     Write-Host "Your credentials are already in the file, just run azure-search-setup.ps1 first`n" -ForegroundColor Yellow
     Read-Host "Press Enter to exit"
     exit 1
@@ -30,4 +30,4 @@ if (-not (Test-Path ".env.foundry")) {
 
 # Run Streamlit app
 Write-Host "`nStarting MFunds AI...`n" -ForegroundColor Green
-streamlit run app_foundry.py
+streamlit run app.py

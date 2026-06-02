@@ -1,0 +1,441 @@
+/* MFunds AI - Professional Stylesheet */
+
+/* Import modern fonts */
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+
+/* Global Styles */
+html, body, [class*="css"] {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    color: #1e293b;
+}
+
+/* Hide Streamlit branding */
+#MainMenu {visibility: hidden;}
+footer {visibility: hidden;}
+header {visibility: hidden;}
+
+/* Main container */
+.main .block-container {
+    padding-top: 2rem;
+    padding-bottom: 2rem;
+    max-width: 1400px;
+}
+
+/* Headers */
+h1 {
+    font-weight: 700;
+    font-size: 2.5rem;
+    color: #0f172a;
+    margin-bottom: 0.5rem;
+    letter-spacing: -0.02em;
+}
+
+h2 {
+    font-weight: 600;
+    font-size: 1.875rem;
+    color: #1e293b;
+    margin-top: 2rem;
+    margin-bottom: 1rem;
+    letter-spacing: -0.01em;
+}
+
+h3 {
+    font-weight: 600;
+    font-size: 1.5rem;
+    color: #334155;
+    margin-top: 1.5rem;
+    margin-bottom: 0.75rem;
+}
+
+/* Subtitle */
+.subtitle {
+    font-size: 1.125rem;
+    color: #64748b;
+    font-weight: 400;
+    margin-bottom: 2rem;
+}
+
+/* Cards */
+.card {
+    background: #ffffff;
+    border-radius: 12px;
+    padding: 1.5rem;
+    box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1);
+    border: 1px solid #e2e8f0;
+    margin-bottom: 1rem;
+    transition: all 0.3s ease;
+}
+
+.card:hover {
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+    transform: translateY(-2px);
+}
+
+.card-header {
+    font-size: 1.125rem;
+    font-weight: 600;
+    color: #0f172a;
+    margin-bottom: 0.75rem;
+}
+
+.card-body {
+    font-size: 0.875rem;
+    color: #475569;
+    line-height: 1.6;
+}
+
+/* Metrics */
+[data-testid="stMetricValue"] {
+    font-size: 2rem;
+    font-weight: 700;
+    color: #1e40af;
+}
+
+[data-testid="stMetricLabel"] {
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: #64748b;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+}
+
+/* Buttons */
+.stButton > button {
+    background: linear-gradient(135deg, #1e40af 0%, #3b82f6 100%);
+    color: white;
+    border: none;
+    border-radius: 8px;
+    padding: 0.75rem 1.5rem;
+    font-weight: 600;
+    font-size: 0.875rem;
+    transition: all 0.3s ease;
+    box-shadow: 0 2px 4px rgba(30, 64, 175, 0.2);
+    letter-spacing: 0.02em;
+}
+
+.stButton > button:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 4px 8px rgba(30, 64, 175, 0.3);
+    background: linear-gradient(135deg, #1e3a8a 0%, #2563eb 100%);
+}
+
+.stButton > button:active {
+    transform: translateY(0);
+}
+
+/* Secondary buttons */
+.stButton > button[kind="secondary"] {
+    background: white;
+    color: #1e40af;
+    border: 1px solid #1e40af;
+}
+
+.stButton > button[kind="secondary"]:hover {
+    background: #eff6ff;
+}
+
+/* Inputs */
+.stTextInput > div > div > input,
+.stSelectbox > div > div > div,
+.stMultiSelect > div > div > div {
+    border-radius: 8px;
+    border: 1px solid #cbd5e1;
+    padding: 0.625rem;
+    font-size: 0.875rem;
+}
+
+.stTextInput > div > div > input:focus,
+.stSelectbox > div > div > div:focus {
+    border-color: #1e40af;
+    box-shadow: 0 0 0 3px rgba(30, 64, 175, 0.1);
+}
+
+/* Sidebar */
+[data-testid="stSidebar"] {
+    background: linear-gradient(180deg, #f8fafc 0%, #f1f5f9 100%);
+    border-right: 1px solid #e2e8f0;
+}
+
+[data-testid="stSidebar"] [data-testid="stMarkdownContainer"] h1 {
+    font-size: 1.5rem;
+    color: #0f172a;
+}
+
+[data-testid="stSidebar"] [data-testid="stMarkdownContainer"] h3 {
+    font-size: 1.125rem;
+    color: #334155;
+    font-weight: 600;
+    margin-top: 1.5rem;
+}
+
+/* Tabs */
+.stTabs [data-baseweb="tab-list"] {
+    gap: 0.5rem;
+    background-color: transparent;
+}
+
+.stTabs [data-baseweb="tab"] {
+    background-color: transparent;
+    border-radius: 8px 8px 0 0;
+    padding: 0.75rem 1.5rem;
+    color: #64748b;
+    font-weight: 500;
+    border: none;
+    border-bottom: 2px solid transparent;
+}
+
+.stTabs [data-baseweb="tab"]:hover {
+    background-color: #f8fafc;
+    color: #1e40af;
+}
+
+.stTabs [aria-selected="true"] {
+    background-color: transparent;
+    color: #1e40af;
+    border-bottom-color: #1e40af;
+}
+
+/* Expanders */
+.streamlit-expanderHeader {
+    background-color: #f8fafc;
+    border-radius: 8px;
+    font-weight: 500;
+    color: #0f172a;
+    border: 1px solid #e2e8f0;
+}
+
+.streamlit-expanderHeader:hover {
+    background-color: #f1f5f9;
+}
+
+/* Dataframes */
+.stDataFrame {
+    border-radius: 8px;
+    overflow: hidden;
+    border: 1px solid #e2e8f0;
+}
+
+/* Alerts */
+.stAlert {
+    border-radius: 8px;
+    border: none;
+    padding: 1rem;
+}
+
+/* Success */
+[data-testid="stAlert"][data-baseweb="notification"] > div:has(svg[data-testid="stAlertSuccessIcon"]) {
+    background-color: #f0fdf4;
+    border-left: 4px solid #22c55e;
+}
+
+/* Info */
+[data-testid="stAlert"][data-baseweb="notification"] > div:has(svg[data-testid="stAlertInfoIcon"]) {
+    background-color: #eff6ff;
+    border-left: 4px solid #3b82f6;
+}
+
+/* Warning */
+[data-testid="stAlert"][data-baseweb="notification"] > div:has(svg[data-testid="stAlertWarningIcon"]) {
+    background-color: #fefce8;
+    border-left: 4px solid #eab308;
+}
+
+/* Error */
+[data-testid="stAlert"][data-baseweb="notification"] > div:has(svg[data-testid="stAlertErrorIcon"]) {
+    background-color: #fef2f2;
+    border-left: 4px solid #ef4444;
+}
+
+/* Plotly charts */
+.js-plotly-plot {
+    border-radius: 8px;
+    box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1);
+}
+
+/* Dividers */
+hr {
+    margin: 2rem 0;
+    border: none;
+    border-top: 1px solid #e2e8f0;
+}
+
+/* Radio buttons */
+.stRadio > div {
+    gap: 0.5rem;
+}
+
+.stRadio > div > label {
+    background-color: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 0.75rem 1rem;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.stRadio > div > label:hover {
+    background-color: #f1f5f9;
+    border-color: #1e40af;
+}
+
+.stRadio > div > label[data-checked="true"] {
+    background-color: #eff6ff;
+    border-color: #1e40af;
+    color: #1e40af;
+    font-weight: 600;
+}
+
+/* Badges */
+.badge {
+    display: inline-block;
+    padding: 0.25rem 0.75rem;
+    border-radius: 9999px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.025em;
+}
+
+.badge-success {
+    background-color: #dcfce7;
+    color: #166534;
+}
+
+.badge-warning {
+    background-color: #fef9c3;
+    color: #854d0e;
+}
+
+.badge-error {
+    background-color: #fee2e2;
+    color: #991b1b;
+}
+
+.badge-info {
+    background-color: #dbeafe;
+    color: #1e40af;
+}
+
+/* Loading spinner */
+.stSpinner > div {
+    border-color: #1e40af !important;
+}
+
+/* Captions */
+.caption {
+    font-size: 0.875rem;
+    color: #64748b;
+    margin-top: 0.25rem;
+}
+
+/* Professional CTA section */
+.cta-section {
+    background: linear-gradient(135deg, #1e40af 0%, #3b82f6 100%);
+    border-radius: 12px;
+    padding: 2rem;
+    color: white;
+    margin: 2rem 0;
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+}
+
+.cta-section h2 {
+    color: white;
+    margin-top: 0;
+}
+
+.cta-section p {
+    color: #e0e7ff;
+}
+
+/* Stats grid */
+.stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 1rem;
+    margin: 2rem 0;
+}
+
+.stat-card {
+    background: white;
+    padding: 1.5rem;
+    border-radius: 8px;
+    border: 1px solid #e2e8f0;
+    text-align: center;
+}
+
+.stat-value {
+    font-size: 2rem;
+    font-weight: 700;
+    color: #1e40af;
+    margin-bottom: 0.5rem;
+}
+
+.stat-label {
+    font-size: 0.875rem;
+    color: #64748b;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+}
+
+/* Responsive adjustments */
+@media (max-width: 768px) {
+    h1 {
+        font-size: 2rem;
+    }
+
+    h2 {
+        font-size: 1.5rem;
+    }
+
+    .main .block-container {
+        padding-left: 1rem;
+        padding-right: 1rem;
+    }
+}
+
+/* Sidebar Home button — style it as a subtle nav link, not a primary CTA */
+[data-testid="stSidebar"] [data-testid="stButton"]:first-child > button {
+    background: transparent;
+    color: #475569;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    font-weight: 500;
+    font-size: 0.875rem;
+    letter-spacing: 0;
+    box-shadow: none;
+    transition: background 0.2s, color 0.2s, border-color 0.2s;
+}
+
+[data-testid="stSidebar"] [data-testid="stButton"]:first-child > button:hover {
+    background: #f1f5f9;
+    color: #1e40af;
+    border-color: #1e40af;
+    transform: none;
+    box-shadow: none;
+}
+
+/* DataFrame row hover */
+[data-testid="stDataFrame"] tr:hover td {
+    background-color: #f8fafc !important;
+}
+
+/* Featured fund table — compact, scannable */
+[data-testid="stDataFrame"] [data-testid="stDataFrameResizable"] {
+    border-radius: 8px;
+}
+
+/* Empty state helper */
+.empty-state {
+    text-align: center;
+    padding: 3rem 1.5rem;
+    color: #94a3b8;
+}
+
+.empty-state-icon {
+    font-size: 3rem;
+    margin-bottom: 1rem;
+}
+
+.empty-state p {
+    font-size: 1rem;
+    margin: 0;
+}

@@ -167,7 +167,7 @@ def create_agent_rest_api():
             
             console.print("\n[bold green][OK] Setup complete![/bold green]")
             console.print("\n[cyan]Next steps:[/cyan]")
-            console.print("  1. Run: [bold]streamlit run app_foundry.py[/bold]")
+            console.print("  1. Run: [bold]streamlit run app.py[/bold]")
             console.print("  2. Or use: [bold].\\run_foundry.ps1[/bold]")
             
             return agent_id

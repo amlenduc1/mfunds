@@ -8,6 +8,7 @@ from src.database.queries import DatabaseQueries
 from datetime import datetime
 import subprocess
 import sys
+from pathlib import Path
 
 try:
     from src.api_client import BackendAPIClient
@@ -23,24 +24,28 @@ st.set_page_config(
     layout="wide"
 )
 
-# Initialize Database
-@st.cache_resource
-def get_db():
-    return DatabaseQueries()
+from src.ui_utils import load_css, render_sidebar_nav
+load_css()
+render_sidebar_nav()
 
-db = get_db()
+# Initialize Azure Search
+@st.cache_resource
+def get_search():
+    return AzureSearchClient()
+
+search = get_search()
 
 # Title
-st.title("📂 Data Management")
-st.markdown("### Manage Your Mutual Fund Database")
-st.markdown("---")
+st.markdown('<h1>Data Management</h1>', unsafe_allow_html=True)
+st.markdown('<p class="subtitle">Manage Your Mutual Fund Database</p>', unsafe_allow_html=True)
+st.markdown("<hr>", unsafe_allow_html=True)
 
 # Tabs for different management sections
-tab1, tab2, tab3 = st.tabs(["📊 Status", "🔄 Update Data", "⚙️ Settings"])
+tab1, tab2, tab3 = st.tabs(["Status", "Update Data", "Settings"])
 
 # Tab 1: Status
 with tab1:
-    st.markdown("## 📊 Database Status")
+    st.markdown("## Database Status")
     
     # Get database statistics
     stats = db.get_database_stats()

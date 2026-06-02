@@ -8,6 +8,7 @@ from dotenv import load_dotenv
 from loguru import logger
 from azure.identity import DefaultAzureCredential
 from azure.ai.projects import AIProjectClient
+from azure.core.credentials import AzureKeyCredential
 
 load_dotenv(".env.azure")
 
@@ -20,6 +21,8 @@ class FoundryAgentClientV2:
         self.project_endpoint = os.getenv("AZURE_PROJECT_ENDPOINT")
         self.agent_name = os.getenv("AZURE_AGENT_NAME", "mfunds-advisor-agent")
         self.agent_version = os.getenv("AZURE_AGENT_VERSION", "1")
+        self.api_key = os.getenv("AZURE_OPENAI_KEY")
+        self.subscription_id = os.getenv("AZURE_SUBSCRIPTION_ID")
         
         if not self.project_endpoint:
             raise ValueError(
@@ -27,19 +30,39 @@ class FoundryAgentClientV2:
                 "Set AZURE_PROJECT_ENDPOINT in .env.azure"
             )
         
-        # Initialize Azure AI Projects client
-        self.credential = DefaultAzureCredential()
-        self.project_client = AIProjectClient(
-            endpoint=self.project_endpoint,
-            credential=self.credential,
-        )
-        
-        # Get OpenAI client for agent interactions
-        self.openai_client = self.project_client.get_openai_client()
-        
-        logger.info(f"✅ Foundry client initialized")
-        logger.info(f"   Endpoint: {self.project_endpoint}")
-        logger.info(f"   Agent: {self.agent_name}:{self.agent_version}")
+        # Try API key authentication first, fallback to DefaultAzureCredential
+        try:
+            if self.api_key:
+                # Use API key authentication
+                self.credential = AzureKeyCredential(self.api_key)
+                logger.info("Using API key authentication")
+            else:
+                # Use DefaultAzureCredential (requires Azure CLI login)
+                self.credential = DefaultAzureCredential()
+                logger.info("Using DefaultAzureCredential (Azure CLI)")
+            
+            # Initialize Azure AI Projects client
+            logger.info(f"Connecting to Foundry endpoint: {self.project_endpoint}")
+            
+            self.project_client = AIProjectClient(
+                endpoint=self.project_endpoint,
+                credential=self.credential,
+                subscription_id=self.subscription_id
+            )
+            
+            # Get OpenAI client for agent interactions
+            self.openai_client = self.project_client.get_openai_client()
+            
+            logger.info(f"✅ Foundry client initialized successfully")
+            logger.info(f"   Endpoint: {self.project_endpoint}")
+            logger.info(f"   Agent: {self.agent_name}:{self.agent_version}")
+            logger.info(f"   Subscription: {self.subscription_id}")
+            
+        except Exception as e:
+            logger.error(f"❌ Failed to initialize Foundry client: {str(e)}")
+            logger.error(f"   Endpoint: {self.project_endpoint}")
+            logger.error(f"   Agent: {self.agent_name}:{self.agent_version}")
+            raise Exception(f"Foundry initialization failed: {str(e)}")
     
     def send_message(self, message: str, agent_name: Optional[str] = None, agent_version: Optional[str] = None) -> str:
         """

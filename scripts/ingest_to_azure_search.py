@@ -94,6 +94,8 @@ class AzureSearchIngestion:
             SearchableField(name="category", type=SearchFieldDataType.String, filterable=True, facetable=True),
             
             # Fund characteristics
+            SimpleField(name="nav", type=SearchFieldDataType.Double, filterable=True, sortable=True),
+            SimpleField(name="nav_date", type=SearchFieldDataType.String, filterable=True, sortable=True),
             SimpleField(name="aum", type=SearchFieldDataType.Double, filterable=True, sortable=True),
             SimpleField(name="expense_ratio", type=SearchFieldDataType.Double, filterable=True, sortable=True),
             SimpleField(name="return_1y", type=SearchFieldDataType.Double, filterable=True, sortable=True),

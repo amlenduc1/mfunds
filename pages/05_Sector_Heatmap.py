@@ -10,6 +10,7 @@ import plotly.graph_objects as go
 import plotly.express as px
 import pandas as pd
 from datetime import datetime
+from pathlib import Path
 
 # Page config
 st.set_page_config(
@@ -17,6 +18,10 @@ st.set_page_config(
     page_icon="📊",
     layout="wide"
 )
+
+from src.ui_utils import load_css, render_sidebar_nav
+load_css()
+render_sidebar_nav()
 
 # Initialize Search and Sector Analyzer
 @st.cache_resource
@@ -31,16 +36,16 @@ search = get_search()
 sector_analyzer = get_sector_analyzer()
 
 # Title
-st.title("📊 Sector Exposure Heatmap")
-st.markdown("Visualize sector concentration across your portfolio")
+st.markdown('<h1>Sector Exposure Heatmap</h1>', unsafe_allow_html=True)
+st.markdown('<p class="subtitle">Visualize sector concentration across your portfolio</p>', unsafe_allow_html=True)
 
 # Sidebar - ALL FILTERS HERE
 with st.sidebar:
-    st.header("🔍 Find Funds")
+    st.markdown('<div class="card-header">Find Funds</div>', unsafe_allow_html=True)
     
     # Quick category filter
     quick_filter = st.radio(
-        "📂 Quick Category",
+        "Quick Category",
         options=["All Funds", "Large Cap", "Mid Cap", "Large & Mid Cap", "Flexi Cap", "Multi Cap", "Small Cap"],
         index=0,
         key="sector_quick_filter",
@@ -51,18 +56,18 @@ with st.sidebar:
     
     # Text search (separate from quick filter)
     search_query = st.text_input(
-        "🔎 Search by Name",
+        "Search by Name",
         placeholder="e.g., HDFC Balanced, Axis Bluechip",
         key="sector_search",
         help="Search for specific fund or AMC"
     )
     
 # Advanced filters (collapsible)
-    with st.expander("⚙️ Advanced Filters", expanded=False):
+    with st.expander("Advanced Filters", expanded=False):
         # Category filter
         categories = ["All"] + search.get_categories()
         selected_category = st.selectbox(
-            "📊 Detailed Category", 
+            "Detailed Category", 
             categories, 
             key="sector_category",
             help="Filter by specific fund category"
@@ -71,7 +76,7 @@ with st.sidebar:
         # AMC filter
         amcs = ["All"] + search.get_amcs()
         selected_amc = st.selectbox(
-            "🏢 Asset Management Company",
+            "Asset Management Company",
             amcs, 
             key="sector_amc",
             help="Filter by fund house"
